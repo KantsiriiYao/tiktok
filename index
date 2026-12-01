@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บันทึก Follower & คลิป รายวัน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --mute:#6b7280; --line:#e5e7eb; --pri:#2563eb; --ok:#16a34a; --bad:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Sarabun',system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:14px 16px; }
+  h1 { font-size:18px; margin:0 0 10px; }
+  .tag { font-size:12px; font-weight:600; background:#fef3c7; color:#92400e; border-radius:99px; padding:2px 10px; vertical-align:middle; display:none; }
+  .top { display:flex; gap:10px; flex-wrap:wrap; }
+  .top label { flex:1 1 150px; font-size:13px; color:var(--mute); }
+  input { font:inherit; font-size:16px; width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input:focus { outline:2px solid #bfdbfe; border-color:var(--pri); }
+  main { max-width:760px; margin:0 auto; padding:14px 12px 120px; }
+  .count { font-size:13px; color:var(--mute); margin:2px 2px 10px; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; }
+  .chips button { flex:none; min-width:0; min-height:36px; padding:6px 14px; border-radius:99px; background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:400; font-size:14px; }
+  .chips button.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .phone { font-size:12px; background:#f3f4f6; color:var(--ink); border-radius:6px; padding:1px 8px; margin-left:6px; white-space:nowrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .card.done { border-color:#bbf7d0; }
+  .card.new { border-color:#fde68a; }
+  .head { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .name { font-weight:700; }
+  .user { color:var(--pri); font-size:13px; white-space:nowrap; }
+  .char { font-size:13px; color:var(--mute); margin:4px 0 0; white-space:pre-line; }
+  .char:empty { display:none; }
+  .prev { font-size:12px; color:var(--mute); margin-top:4px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .row label { font-size:12px; color:var(--mute); }
+  .delta { font-size:13px; font-weight:600; margin-top:6px; min-height:18px; }
+  .up { color:var(--ok); } .down { color:var(--bad); }
+  .badge { font-size:11px; border-radius:99px; padding:1px 8px; margin-left:6px; font-weight:600; }
+  .b-done { background:#dcfce7; color:#166534; }
+  .b-new { background:#fef3c7; color:#92400e; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:center; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:12px 22px; background:var(--pri); color:#fff; cursor:pointer; min-width:200px; min-height:44px; }
+  button:disabled { opacity:.5; cursor:default; }
+  #msg { font-size:14px; }
+  .center { text-align:center; color:var(--mute); padding:30px 0; }
+  /* ส่วนตั้งค่าช่อง (ภัค) */
+  #manage { border-top:2px dashed var(--line); margin-top:28px; padding-top:6px; }
+  #manage .mtitle { font-size:17px; margin:14px 2px 6px; }
+  #manage .mnote { font-size:13px; font-weight:400; color:var(--mute); }
+  #manage .gate { max-width:none; margin:10px 0; }
+  #manage { scroll-margin-top:130px; }
+  #manage button { min-width:0; }
+  .jump { font-size:13px; color:var(--pri); text-decoration:none; white-space:nowrap; }
+  #manage h2 { font-size:16px; margin:18px 2px 10px; }
+  #manage .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
+  #manage .card.off { opacity:.6; }
+  #manage label { display:block; font-size:13px; color:var(--mute); margin-bottom:10px; }
+  #manage label b { color:var(--bad); font-weight:400; }
+  #manage input, #manage textarea { font:inherit; font-size:16px; width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  #manage textarea { min-height:76px; resize:vertical; }
+  #manage input:focus, #manage textarea:focus { outline:2px solid #bfdbfe; border-color:var(--pri); }
+  #manage .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  @media (max-width:560px) { #manage .grid { grid-template-columns:1fr; } }
+  #manage .seg { display:flex; gap:8px; }
+  #manage .seg button { flex:1; background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:400; min-width:0; }
+  #manage .seg.wrap { flex-wrap:wrap; }
+  #manage .seg.wrap button { flex:0 1 auto; padding:9px 14px; }
+  #manage .seg button.add { border-style:dashed; color:var(--pri); }
+  #manage .seg button.on { border-color:var(--pri); background:#eff6ff; color:var(--pri); font-weight:600; }
+  #manage button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:10px 18px; min-height:44px; background:var(--pri); color:#fff; cursor:pointer; }
+  #manage button:disabled { opacity:.5; cursor:default; }
+  #manage .light { background:#f3f4f6; color:var(--ink); }
+  #manage .acts { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  #manage .msg { font-size:14px; min-height:20px; margin:4px 0 8px; }
+  #manage .head { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  #manage .name { font-weight:700; }
+  #manage .user { color:var(--pri); font-size:13px; white-space:nowrap; }
+  #manage .meta { font-size:13px; color:var(--mute); margin-top:4px; }
+  #manage .char { font-size:14px; margin-top:6px; white-space:pre-line; }
+  #manage .char.none { color:var(--bad); font-size:13px; }
+  #manage .handoff { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:14px; margin-bottom:10px; display:none; }
+  #manage .handoff pre { white-space:pre-wrap; font:inherit; font-size:14px; background:#fff; border:1px solid #d1fae5; border-radius:8px; padding:10px; margin:8px 0 10px; }
+  #manage .gate { max-width:360px; margin:60px auto; }
+  #manage .center { text-align:center; color:var(--mute); padding:24px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>บันทึก Follower & คลิป รายวัน <span class="tag" id="demoTag">ตัวอย่าง</span></h1>
+  <div class="top">
+    <label>วันที่<input type="date" id="date"></label>
+    <label>ผู้บันทึก<input id="admin" placeholder="ชื่อแอดมิน"></label>
+  </div>
+</header>
+
+<main>
+  <div class="chips" id="chips"></div>
+  <div class="count" style="display:flex;justify-content:space-between;gap:8px"><span id="count"></span><a class="jump" href="#manage">ตั้งค่าช่อง (ภัค) ↓</a></div>
+  <div id="list"><div class="center">กำลังโหลดรายชื่อช่อง…</div></div>
+
+  <section id="manage">
+    <div class="mhead"><h2 class="mtitle">ตั้งค่าช่อง <span class="mnote">สำหรับภัค · ต้องใส่รหัส</span></h2></div>
+
+  <div class="card gate" id="gate">
+    <label>รหัสของภัค<input id="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+    <div class="msg" id="gateMsg"></div>
+    <button id="enter" style="width:100%">เข้าสู่หน้าตั้งค่า</button>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="handoff" id="handoff">
+      <strong>เพิ่มช่องแล้ว ส่งข้อความนี้ให้แอดมินได้เลย</strong>
+      <pre id="handoffText"></pre>
+      <div class="acts"><button class="light" id="closeHandoff">ปิด</button><button id="copy">คัดลอกข้อความ</button></div>
+    </div>
+
+    <h2 id="formTitle">เพิ่มช่องใหม่</h2>
+    <div class="card">
+      <div class="grid">
+        <label>Username <b>*</b><input id="fUser" placeholder="@pkbypk9" autocomplete="off"></label>
+        <label>ชื่อช่อง <b>*</b><input id="fName" autocomplete="off"></label>
+      </div>
+      <label>คาแรกเตอร์<textarea id="fChar" placeholder="บุคลิก อายุ อาชีพ โทนการพูด สไตล์คลิป"></textarea></label>
+      <div class="grid">
+        <label>Email<input id="fMail" type="email" autocomplete="off"></label>
+      </div>
+      <label>มือถือที่ใช้
+        <div class="seg wrap" id="fPhone"></div>
+        <input id="fPhoneNew" placeholder="ชื่อมือถือเครื่องใหม่ เช่น iPhone 13 ฟ้า" autocomplete="off" style="display:none;margin-top:8px">
+      </label>
+      <label id="statusWrap" style="display:none">สถานะ<div class="seg" id="fStatus"><button type="button" data-v="ใช้งาน">ใช้งาน</button><button type="button" data-v="ปิด">ปิด (ซ่อนจากแอดมิน)</button></div></label>
+      <div class="msg" id="formMsg"></div>
+      <div class="acts"><button class="light" id="cancelEdit" style="display:none">ยกเลิกการแก้ไข</button><button id="submit">เพิ่มช่อง</button></div>
+    </div>
+
+    <h2>ช่องทั้งหมด <span class="sub" id="mCount"></span></h2>
+    <div id="mList"><div class="center">กำลังโหลด…</div></div>
+  </div>
+
+  </section>
+</main>
+
+<footer>
+  <span id="msg"></span>
+  <button id="save" disabled>บันทึก</button>
+</footer>
+
+<script>
+/* ใส่ URL ของ Apps Script Web App (ลงท้ายด้วย /exec) — ใช้ URL เดียวกับ manage.html */
+const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+/* ลิงก์ที่ใส่ในข้อความส่งแอดมิน — เว้นว่างได้ จะใช้ลิงก์ของหน้านี้เอง */
+const ADMIN_URL = '';
+
+{
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString('en-US');
+const byUser = (a, b) => String(a).toLowerCase().localeCompare(String(b).toLowerCase(), 'en', { numeric: true });
+let channels = [];
+
+/* โหมดตัวอย่าง: ยังไม่ได้ใส่ SCRIPT_URL — ใช้ข้อมูลสมมติ ไม่บันทึกจริง */
+const DEMO = !/^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
+const DEMO_DATA = { ok: true, channels: [
+  ['ไมเคิล ได้ส่งคำขอเป็นเพื่อนคุณ', '@pkbypk2', 'หนุ่มออฟฟิศอารมณ์ดี ชอบเล่าเรื่องใกล้ตัว', 1240, { follower: 1268, clips: 3 }, 'anon SS'],
+  ['ครูดาว ได้ส่งคำขอเป็นเพื่อนคุณ', '@pkbypk1', 'ครูสาวใจดี พูดสุภาพ ให้ความรู้แบบง่าย ๆ', 860, null, 'anon SS'],
+  ['เสี่ยนนท์ ได้ส่งคำขอเป็นเพื่อนคุณ', '@pkbypk3', '', 2310, null, 'SS note'],
+  ['เจ๊นัน เจ้าของตลาด', '@pkbypk4', 'เจ้าของตลาด พูดตรง ขายเก่ง', 540, null, 'anon SS'],
+  ['จอห์นนี่ ได้ส่งคำขอเป็นเพื่อนคุณ', '@pkbypk5', 'ช่องใหม่ ภัคเพิ่งตั้งค่า รอแอดมินลงคลิปแรก', null, null, 'iPhone 13 ฟ้า'],
+].map(([name, username, character, prev, saved, phone]) => ({ name, username, character, phone,
+  previous: prev === null ? null : { follower: prev, date: '30/11/2026' }, saved })) };
+
+function todayBkk() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()); }
+function getStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function setStore(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setMsg(t, err) { $('#msg').textContent = t; $('#msg').style.color = err ? 'var(--bad)' : 'var(--ok)'; }
+function val(i, f) { return document.querySelector(`input[data-i="${i}"][data-f="${f}"]`).value.replace(/,/g, '').trim(); }
+
+async function load() {
+  $('#list').innerHTML = '<div class="center">กำลังโหลดรายชื่อช่อง…</div>';
+  $('#save').disabled = true; setMsg('');
+  try {
+    const d = DEMO ? DEMO_DATA : await (await fetch(`${SCRIPT_URL}?action=channels&date=${$('#date').value}`)).json();
+    if (!d.ok) throw new Error(d.error);
+    channels = d.channels.slice().sort((a, b) => byUser(a.username, b.username));
+    render();
+  } catch (e) {
+    $('#list').innerHTML = `<div class="center">โหลดไม่สำเร็จ: ${esc(e.message)}</div>`;
+  }
+}
+
+/* กรองตามมือถือ: แอดมินถือเครื่องไหนก็เลือกเครื่องนั้น (จำไว้ในเครื่อง) */
+let phoneFilter = getStore('cl_phone') || '';
+const phoneOf = c => String(c.phone || '').trim() || 'ไม่ระบุมือถือ';
+
+function renderChips() {
+  const phones = [...new Set(channels.map(phoneOf))].sort((a, b) => a.localeCompare(b, 'th'));
+  if (phoneFilter && !phones.includes(phoneFilter)) phoneFilter = '';
+  $('#chips').innerHTML = phones.length < 2 ? '' : ['', ...phones].map(p =>
+    `<button type="button" data-p="${esc(p)}" class="${p === phoneFilter ? 'on' : ''}">${p ? esc(p) : 'ทุกเครื่อง'} (${p ? channels.filter(c => phoneOf(c) === p).length : channels.length})</button>`).join('');
+  $('#chips').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    phoneFilter = b.dataset.p; setStore('cl_phone', phoneFilter);
+    $('#chips').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.p === phoneFilter));
+    applyFilter();
+  }));
+}
+
+/* ซ่อน/แสดงการ์ดโดยไม่ล้างตัวเลขที่พิมพ์ค้างไว้ */
+function applyFilter() {
+  const show = c => !phoneFilter || phoneOf(c) === phoneFilter;
+  channels.forEach((c, i) => { const el = document.getElementById('c' + i); if (el) el.style.display = show(c) ? '' : 'none'; });
+  const shown = channels.filter(show);
+  const fresh = shown.filter(c => !c.previous && !c.saved).length;
+  $('#count').textContent = channels.length ? `${shown.length} ช่อง · เรียงตาม username${fresh ? ` · ช่องใหม่ ${fresh}` : ''}` : '';
+}
+
+function render() {
+  renderChips();
+  if (!channels.length) { $('#count').textContent = ''; $('#list').innerHTML = '<div class="center">ยังไม่มีช่อง รอภัคตั้งค่าช่องก่อน</div>'; return; }
+  $('#list').innerHTML = channels.map((c, i) => {
+    const isNew = !c.previous && !c.saved;
+    return `
+    <div class="card ${c.saved ? 'done' : isNew ? 'new' : ''}" id="c${i}">
+      <div class="head">
+        <span class="name">${esc(c.name)}${c.saved ? '<span class="badge b-done">บันทึกแล้ว</span>' : isNew ? '<span class="badge b-new">ช่องใหม่</span>' : ''}</span>
+        <span class="user">${esc(c.username)}<span class="phone">${esc(phoneOf(c))}</span></span>
+      </div>
+      <div class="char">${esc(c.character || '')}</div>
+      <div class="prev">${c.previous ? `ครั้งก่อน (${esc(c.previous.date)}): ${fmt(c.previous.follower)} follower` : 'ยังไม่เคยบันทึก'}</div>
+      <div class="row">
+        <label>Follower วันนี้<input inputmode="numeric" data-i="${i}" data-f="follower" value="${c.saved ? esc(c.saved.follower) : ''}"></label>
+        <label>คลิปที่ลงวันนี้<input inputmode="numeric" data-i="${i}" data-f="clips" value="${c.saved ? esc(c.saved.clips) : ''}"></label>
+      </div>
+      <div class="delta" id="d${i}"></div>
+    </div>`; }).join('');
+  document.querySelectorAll('input[data-i]').forEach(el => el.addEventListener('input', () => { delta(+el.dataset.i); check(); }));
+  channels.forEach((_, i) => delta(i));
+  applyFilter();
+  check();
+}
+
+function delta(i) {
+  const c = channels[i], v = val(i, 'follower'), el = $('#d' + i);
+  if (v === '' || !c.previous || isNaN(+v)) { el.textContent = ''; return; }
+  const d = +v - c.previous.follower;
+  el.className = 'delta ' + (d > 0 ? 'up' : d < 0 ? 'down' : '');
+  el.textContent = d === 0 ? 'เท่าเดิม' : `${d > 0 ? '+' : ''}${fmt(d)} จากครั้งก่อน`;
+}
+
+function check() {
+  let bad = false, any = false;
+  channels.forEach((_, i) => ['follower', 'clips'].forEach(f => {
+    const v = val(i, f);
+    if (v !== '') { any = true; if (!/^\d+$/.test(v)) bad = true; }
+  }));
+  $('#save').disabled = !any || bad;
+  setMsg(bad ? 'กรอกได้เฉพาะตัวเลข' : '', bad);
+}
+
+async function save() {
+  if (!$('#admin').value.trim()) { setMsg('กรุณาใส่ชื่อผู้บันทึก', true); $('#admin').focus(); return; }
+  if (DEMO) { setMsg('โหมดตัวอย่าง: ยังไม่ได้บันทึกจริง', true); return; }
+  const entries = channels.map((c, i) => ({ username: c.username, follower: val(i, 'follower'), clips: val(i, 'clips') }))
+    .filter(e => e.follower !== '' || e.clips !== '');
+  $('#save').disabled = true; setMsg('กำลังบันทึก…');
+  try {
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ date: $('#date').value, admin: $('#admin').value.trim(), entries }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    setMsg(`บันทึกแล้ว ✓ (ใหม่ ${d.added} · แก้ไข ${d.updated})`);
+    setTimeout(load, 800);
+  } catch (e) {
+    setMsg('บันทึกไม่สำเร็จ: ' + e.message, true);
+    $('#save').disabled = false;
+  }
+}
+
+$('#date').value = todayBkk();
+$('#admin').value = getStore('cl_admin') || '';
+$('#admin').addEventListener('change', e => setStore('cl_admin', e.target.value.trim()));
+$('#date').addEventListener('change', load);
+$('#save').addEventListener('click', save);
+window.reloadDaily = load;
+/* โหมดตัวอย่าง: ให้ส่วนตั้งค่าช่องใช้ข้อมูลชุดเดียวกัน */
+window.demoChannels = DEMO_DATA.channels;
+if (DEMO) $('#demoTag').style.display = 'inline-block';
+load();
+}
+</script>
+<script>
+
+{
+const $ = s => document.querySelector(s);
+const byUser = (a, b) => String(a).toLowerCase().localeCompare(String(b).toLowerCase(), 'en', { numeric: true });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getStore = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const setStore = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+
+const DEMO = !/^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
+let demoAcc = (window.demoChannels || []).map(c => ({ username: c.username, name: c.name, character: c.character, phone: c.phone || '', email: '', status: 'ใช้งาน' }));
+
+let pin = '', accounts = [], editing = null, phone = '', status = 'ใช้งาน';
+
+async function api(method, payload) {
+  if (DEMO) return demoApi(method, payload);
+  const r = method === 'GET'
+    ? await fetch(`${SCRIPT_URL}?action=accounts&pin=${encodeURIComponent(pin)}`)
+    : await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...payload, pin }) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d;
+}
+function demoApi(method, p) {
+  if (method === 'GET') return { ok: true, accounts: demoAcc.slice() };
+  if (p.action === 'addChannel') { demoAcc.push({ ...p.channel, status: 'ใช้งาน' }); (window.demoChannels || []).push({ ...p.channel, previous: null, saved: null }); }
+  if (p.action === 'updateChannel') { demoAcc = demoAcc.map(a => a.username === p.channel.username ? { ...a, ...p.channel } : a); (window.demoChannels || []).forEach(c => { if (c.username === p.channel.username) Object.assign(c, { name: p.channel.name, character: p.channel.character, phone: p.channel.phone }); }); }
+  return { ok: true };
+}
+
+async function enter() {
+  pin = $('#pin').value.trim();
+  if (!pin && !DEMO) { $('#gateMsg').textContent = 'กรุณาใส่รหัส'; return; }
+  $('#enter').disabled = true; $('#gateMsg').textContent = '';
+  try {
+    await load();
+    setStore('cl_pin', pin);
+    $('#gate').style.display = 'none'; $('#app').style.display = 'block';
+  } catch (e) {
+    $('#gateMsg').style.color = 'var(--bad)'; $('#gateMsg').textContent = e.message;
+  } finally { $('#enter').disabled = false; }
+}
+
+async function load() {
+  const d = await api('GET');
+  accounts = d.accounts.slice().sort((a, b) => byUser(a.username, b.username));
+  render();
+  if (!newPhone) renderPhones();
+}
+
+function render() {
+  const on = accounts.filter(a => a.status !== 'ปิด').length;
+  $('#mCount').textContent = `${accounts.length} ช่อง · ใช้งาน ${on}`;
+  $('#mList').innerHTML = accounts.length ? accounts.map((a, i) => `
+    <div class="card ${a.status === 'ปิด' ? 'off' : ''}">
+      <div class="head"><span class="name">${esc(a.name)}</span><span class="user">${esc(a.username)}</span></div>
+      <div class="meta">${esc(a.phone || 'ยังไม่ระบุมือถือ')} · ${esc(a.email || 'ไม่มีอีเมล')}${a.status === 'ปิด' ? ' · ปิดแล้ว' : ''}</div>
+      <div class="char ${a.character ? '' : 'none'}">${a.character ? esc(a.character) : 'ยังไม่ได้ใส่คาแรกเตอร์'}</div>
+      <div class="acts" style="margin-top:8px"><button class="light" data-edit="${i}">แก้ไข</button></div>
+    </div>`).join('') : '<div class="center">ยังไม่มีช่อง</div>';
+  document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => startEdit(accounts[+b.dataset.edit])));
+}
+
+function seg(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+
+/* มือถือ: รายการมาจากที่เคยใช้ในชีต + ค่าเริ่มต้น และเพิ่มเครื่องใหม่ได้ด้วยปุ่ม "+ มือถืออื่น" */
+const DEFAULT_PHONES = ['anon SS', 'SS note'];
+let newPhone = false;
+function phoneList() {
+  const all = [...DEFAULT_PHONES, ...accounts.map(a => String(a.phone || '').trim())].filter(Boolean);
+  return [...new Set(all)];
+}
+function renderPhones() {
+  const list = phoneList();
+  if (phone && !newPhone && !list.includes(phone)) list.push(phone);
+  $('#fPhone').innerHTML = list.map(p => `<button type="button" data-v="${esc(p)}">${esc(p)}</button>`).join('') +
+    `<button type="button" class="add ${newPhone ? 'on' : ''}" data-new="1">+ มือถืออื่น</button>`;
+  $('#fPhone').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.new) { newPhone = !newPhone; phone = ''; $('#fPhoneNew').value = ''; }
+    else { newPhone = false; phone = phone === b.dataset.v ? '' : b.dataset.v; }
+    $('#fPhoneNew').style.display = newPhone ? '' : 'none';
+    if (newPhone) $('#fPhoneNew').focus();
+    renderPhones();
+  }));
+  seg('fPhone', newPhone ? '' : phone);
+}
+$('#fPhoneNew').addEventListener('input', e => { phone = e.target.value.trim(); });
+document.querySelectorAll('#fStatus button').forEach(b => b.addEventListener('click', () => { status = b.dataset.v; seg('fStatus', status); }));
+
+function resetForm() {
+  editing = null; phone = ''; status = 'ใช้งาน';
+  ['#fUser', '#fName', '#fChar', '#fMail'].forEach(s => $(s).value = '');
+  newPhone = false; $('#fPhoneNew').value = ''; $('#fPhoneNew').style.display = 'none';
+  $('#fUser').disabled = false; renderPhones(); seg('fStatus', status);
+  $('#formTitle').textContent = 'เพิ่มช่องใหม่'; $('#submit').textContent = 'เพิ่มช่อง';
+  $('#cancelEdit').style.display = 'none'; $('#statusWrap').style.display = 'none';
+  msg('');
+}
+
+function startEdit(a) {
+  editing = a.username; phone = a.phone || ''; status = a.status || 'ใช้งาน';
+  $('#fUser').value = a.username; $('#fUser').disabled = true;
+  $('#fName').value = a.name || ''; $('#fChar').value = a.character || ''; $('#fMail').value = a.email || '';
+  newPhone = false; $('#fPhoneNew').style.display = 'none';
+  renderPhones(); seg('fStatus', status);
+  $('#formTitle').textContent = 'แก้ไข ' + a.username; $('#submit').textContent = 'บันทึกการแก้ไข';
+  $('#cancelEdit').style.display = ''; $('#statusWrap').style.display = '';
+  msg(''); $('#formTitle').scrollIntoView({ behavior: 'smooth' });
+}
+
+function msg(t, ok) { $('#formMsg').textContent = t; $('#formMsg').style.color = ok ? 'var(--ok)' : 'var(--bad)'; }
+
+async function submit() {
+  let username = $('#fUser').value.replace(/\s+/g, '');
+  if (username && !username.startsWith('@')) username = '@' + username;
+  const ch = { username, name: $('#fName').value.trim(), character: $('#fChar').value.trim(), phone, email: $('#fMail').value.trim(), status };
+  if (!ch.username || ch.username === '@') return msg('กรุณาใส่ Username');
+  if (!ch.name) return msg('กรุณาใส่ชื่อช่อง');
+  if (newPhone && !ch.phone) return msg('กรุณาใส่ชื่อมือถือเครื่องใหม่');
+  if (!editing && accounts.some(a => a.username.toLowerCase() === ch.username.toLowerCase())) return msg('มี Username นี้อยู่แล้ว');
+  $('#submit').disabled = true; msg('กำลังบันทึก…', true);
+  try {
+    await api('POST', { action: editing ? 'updateChannel' : 'addChannel', channel: ch });
+    const wasNew = !editing;
+    resetForm();
+    await load();
+    if (window.reloadDaily) window.reloadDaily();
+    if (wasNew) showHandoff(ch); else msg('บันทึกการแก้ไขแล้ว ✓', true);
+  } catch (e) { msg('ไม่สำเร็จ: ' + e.message); }
+  finally { $('#submit').disabled = false; }
+}
+
+function showHandoff(ch) {
+  $('#handoffText').textContent =
+    `ช่องใหม่พร้อมลงคลิปแล้ว\n` +
+    `ชื่อช่อง: ${ch.name}\nUsername: ${ch.username}\n` +
+    (ch.phone ? `มือถือที่ใช้: ${ch.phone}\n` : '') +
+    (ch.character ? `คาแรกเตอร์: ${ch.character}\n` : '') +
+    `\nลงคลิปแล้วบันทึก Follower และจำนวนคลิปทุกวันที่\n${ADMIN_URL || (location.origin + location.pathname)}`;
+  $('#handoff').style.display = 'block';
+  $('#handoff').scrollIntoView({ behavior: 'smooth' });
+}
+
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#handoffText').textContent); $('#copy').textContent = 'คัดลอกแล้ว ✓'; }
+  catch (e) { $('#copy').textContent = 'คัดลอกไม่ได้ ให้กดค้างที่ข้อความแทน'; }
+  setTimeout(() => $('#copy').textContent = 'คัดลอกข้อความ', 2000);
+});
+$('#closeHandoff').addEventListener('click', () => $('#handoff').style.display = 'none');
+$('#submit').addEventListener('click', submit);
+$('#cancelEdit').addEventListener('click', resetForm);
+$('#enter').addEventListener('click', enter);
+$('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
+
+if (DEMO) { $('#demoTag').style.display = 'inline-block'; $('#pin').placeholder = 'โหมดตัวอย่าง กดเข้าได้เลย'; }
+$('#pin').value = getStore('cl_pin') || '';
+if (DEMO || $('#pin').value) enter();
+}
+</script>
+</body>
+</html>
