@@ -147,7 +147,7 @@
 
 <script>
 /* ใส่ URL ของ Apps Script Web App (ลงท้ายด้วย /exec) — ใช้ URL เดียวกับ manage.html */
-const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYCXB3M8Kie2cWogyeEfZrPQeUaJawUCeGuOWJ7QMPSRxPY_37mWiXyjhj6JhgNNLo/exec';
 /* ลิงก์ที่ใส่ในข้อความส่งแอดมิน — เว้นว่างได้ จะใช้ลิงก์ของหน้านี้เอง */
 const ADMIN_URL = '';
 
